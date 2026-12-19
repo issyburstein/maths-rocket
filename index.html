@@ -32,6 +32,14 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
 .years{max-width:760px;margin:auto;padding:6px 16px;display:flex;gap:6px;flex-wrap:wrap}
 .years button{background:#ffffff26;color:#fff;border-radius:12px;padding:6px 14px;min-height:44px;font-weight:700}
 .years button[aria-pressed=true]{background:var(--acc);color:#14213d}
+.opts{max-width:760px;margin:auto;padding:4px 16px 2px;display:flex;gap:8px;align-items:center}
+#topB{display:flex;align-items:center;gap:6px;background:#fff;color:#14213d;border-radius:14px;padding:6px 12px;min-height:44px;font-weight:800;flex:1 1 auto;min-width:0;max-width:340px}
+#topB span{font-weight:500;opacity:.7;flex:none}@media(max-width:420px){#topB span{display:none}}#topB b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#topB::after{content:"";border:6px solid transparent;border-top-color:currentColor;margin-top:6px}
+.seg{display:flex;background:#0003;border-radius:14px;padding:3px;flex:none}
+.seg button{background:none;color:#fff;border-radius:11px;padding:6px 10px;min-height:38px;font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:#fff;color:#14213d}
+.seg button[data-h="1"][aria-pressed=true]{background:#ff5d5d;color:#fff}
 .hl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #pl{display:flex;align-items:center;gap:6px;background:#fff;color:#14213d;border-radius:99px;padding:3px 14px 3px 3px;min-height:44px;font-weight:800;max-width:220px}
 #pl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -74,6 +82,7 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
   </div>
 </header>
 <nav class="years" id="years" aria-label="School year"></nav>
+<div class="opts" id="opts"><button id="topB" aria-label="Choose a topic"><span>Topic</span><b id="topN">Shuffle</b></button><div class="seg" id="lvlSeg" role="group" aria-label="Challenge"><button data-h="0">Normal</button><button data-h="1">Challenging</button></div></div>
 
 <style>
 main{max-width:760px;margin:auto;padding:8px 16px 28px}
@@ -95,7 +104,18 @@ main{max-width:760px;margin:auto;padding:8px 16px 28px}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px;margin:auto}
 .pad button{background:var(--soft);border-radius:18px;min-height:60px;font-size:28px;font-weight:700;box-shadow:0 4px 0 #0002}
 .pad button:active{transform:translateY(3px);box-shadow:none}
-#go{grid-column:1/-1;background:var(--ok);color:#fff;font-size:26px}
+#go{grid-column:2/-1;background:var(--ok);color:#fff;font-size:26px}
+.pad.lo #go{grid-column:1/-1}.pad.lo button[data-k="−"]{display:none}.pad.lo button[data-k="."]{visibility:hidden}
+#q.long{font-size:clamp(22px,5.6vw,34px);line-height:1.25}
+.fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:.72em;vertical-align:middle}
+.fr>span:first-child{border-bottom:.09em solid currentColor;padding:0 .12em .06em}
+.fr>span:last-child{padding:.06em .12em 0}
+.fr .slot{border-width:3px;margin:.05em 0}
+.tlist{display:grid;gap:8px}
+.tlist button{background:var(--soft);border-radius:16px;padding:10px 14px;text-align:left;min-height:44px;line-height:1.25}
+.tlist button b{display:block;font-size:18px}.tlist button small{display:block;opacity:.75;font-size:14px;margin-top:2px}
+.tlist button[aria-pressed=true]{outline:3px solid #2a6fdb}
+.tlist .mix{background:var(--acc);color:#14213d}
 #go.next{background:#2a6fdb}
 .note{color:#ffffffd9;font-size:14px;text-align:center;margin:14px 0 0}
 #prev{display:block;margin:10px auto 0;background:#0003;color:#fff;border-radius:99px;padding:6px 16px;min-height:44px;font-weight:700}
@@ -170,7 +190,7 @@ main{max-width:760px;margin:auto;padding:8px 16px 28px}
     <div id="msg" role="status"></div>
     <div class="pad" id="pad"></div>
   </section>
-  <p class="note" id="warn" hidden style="background:#ff5d5d;color:#fff;border-radius:14px;padding:8px 12px">This phone is not saving progress when the game is opened this way. Open the game in Chrome, not in a private tab, to keep stars and levels.</p>
+  <p class="note" id="warn" hidden style="background:#ff5d5d;color:#fff;border-radius:14px;padding:8px 12px">This phone is not saving progress. Open the game in Chrome, not in a private tab, to keep stars and levels.</p>
   <p class="note">Type with the buttons or your keyboard. Get it wrong three times and the answer is shown, then that sum comes back again soon.</p>
 </main>
 <div id="over" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="box" id="obox"><div class="stage" id="stage"></div><h2 id="ovT">Level 2!</h2><svg class="chr" id="chr" viewBox="-10 -60 220 282"></svg><p id="ovP"></p><div class="cd"><i id="cd"></i></div><small>Tap to carry on</small></div></div>
@@ -178,66 +198,378 @@ main{max-width:760px;margin:auto;padding:8px 16px 28px}
 
 <script>
 {
+/* ---- Question bank: National Curriculum in England (2014), maths programmes of study, Years 1 to 6.
+   Each topic: id, n (name), d (what the curriculum expects), g(c) -> [question, answer]; c = challenging. ---- */
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), P=a=>a[R(0,a.length-1)], fx=n=>+n.toFixed(3), N=n=>n.toLocaleString('en-GB');
-const tb=()=>R(2,12);
-const G={
+const pick=(...f)=>P(f)();
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const ROM=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+const roman=n=>{let s='';for(const[v,r]of ROM)while(n>=v){s+=r;n-=v}return s};
+const isPrime=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i==0)return false;return true};
+const sgn=n=>n<0?'−'+(-n):String(n);
+const seq=(s,d,len,hide)=>{const a=Array.from({length:len},(_,i)=>s+i*d);const ans=a[hide];return[a.map((v,i)=>i==hide?'?':sgn(v)).join(', '),ans]};
+const unit=(n,u)=>`${n} ${u}`;
+
+const T={
 1:[
-()=>{const a=R(0,10),b=R(0,10-a);return[`${a} + ${b} = ?`,a+b]},
-()=>{const a=R(5,15),b=R(1,20-a);return[`${a} + ${b} = ?`,a+b]},
-()=>{const a=R(2,20),b=R(0,a);return[`${a} − ${b} = ?`,a-b]},
-()=>{const a=R(0,10);return[`${a} + ? = 10`,10-a]},
-()=>{const t=R(5,20),b=R(0,t);return[`? + ${b} = ${t}`,t-b]},
-()=>{const a=R(1,10);return[`${a} + ${a} = ?`,2*a]},
-()=>{const a=R(0,20);return[`20 − ? = ${a}`,20-a]},
-()=>{const n=R(1,19);return P([[`1 more than ${n} is ?`,n+1],[`1 less than ${n+1} is ?`,n]])}],
+{id:'count',n:'Counting',d:'Count to 100 in 1s, 2s, 5s and 10s, forwards and backwards; 1 more and 1 less.',g:c=>pick(
+  ()=>{const n=R(c?20:1,c?98:19);return R(0,1)?[`1 more than ${n} is ?`,n+1]:[`1 less than ${n+1} is ?`,n]},
+  ()=>{const d=P(c?[2,5,10]:[1,2,5,10]),s=d==1?R(0,40):d*R(0,c?6:3),k=c?R(0,3):3;
+    const r=seq(s,d,4,k);if(c&&R(0,1)){const a=r[0].split(', ').reverse();return[a.join(', '),r[1]]}return r})},
+{id:'add',n:'Adding',d:'Add one- and two-digit numbers to 20, including 0.',g:c=>c?pick(
+  ()=>{const a=R(5,15),b=R(2,20-a);return[`${a} + ${b} = ?`,a+b]},
+  ()=>{const t=R(11,20),a=R(2,t-2);return[`${a} + ? = ${t}`,t-a]},
+  ()=>{const t=R(11,20),b=R(2,9);return[`? + ${b} = ${t}`,t-b]}):pick(
+  ()=>{const a=R(0,10),b=R(0,10-a);return[`${a} + ${b} = ?`,a+b]},
+  ()=>{const a=R(10,18),b=R(0,20-a);return[`${a} + ${b} = ?`,a+b]})},
+{id:'sub',n:'Taking away',d:'Subtract within 20, including missing-number problems such as 7 = ? − 9.',g:c=>c?pick(
+  ()=>{const a=R(11,20),b=R(a-9,9);return[`${a} − ${b} = ?`,a-b]},
+  ()=>{const b=R(2,9),r=R(1,20-b);return[`${r} = ? − ${b}`,r+b]},
+  ()=>{const a=R(11,20),r=R(1,a-1);return[`${a} − ? = ${r}`,a-r]}):pick(
+  ()=>{const a=R(1,10),b=R(0,a);return[`${a} − ${b} = ?`,a-b]},
+  ()=>{const a=R(11,20),b=R(1,a-10);return[`${a} − ${b} = ?`,a-b]})},
+{id:'bonds',n:'Number bonds',d:'Number bonds and related subtraction facts within 20.',g:c=>c?pick(
+  ()=>{const a=R(1,19);return[`${a} + ? = 20`,20-a]},
+  ()=>{const a=R(1,19);return[`20 − ${a} = ?`,20-a]},
+  ()=>{const a=R(1,19);return[`? + ${a} = 20`,20-a]}):pick(
+  ()=>{const a=R(0,10);return[`${a} + ? = 10`,10-a]},
+  ()=>{const a=R(0,10);return[`10 − ${a} = ?`,10-a]})},
+{id:'groups',n:'Groups and sharing',d:'Solve simple multiplication and division problems with groups, arrays and sharing.',g:c=>c?pick(
+  ()=>{const k=R(2,10),d=P([2,5,10]);return[`${k} groups of ${d} is ?`,k*d]},
+  ()=>{const d=P([2,5,10]),k=R(2,10);return[`Share ${k*d} equally into ${d} groups. Each gets ?`,k]},
+  ()=>{const n=R(6,10);return[`Double ${n} is ?`,2*n]}):pick(
+  ()=>{const k=R(1,5),d=P([2,10]);return[`${k} groups of ${d} is ?`,k*d]},
+  ()=>{const k=R(1,6);return[`Share ${2*k} sweets between 2. Each gets ?`,k]},
+  ()=>{const n=R(1,5);return[`Double ${n} is ?`,2*n]})},
+{id:'half',n:'Halves and quarters',d:'Find a half and a quarter of a quantity.',g:c=>c?pick(
+  ()=>{const n=R(11,20);return[`Half of ${2*n} is ?`,n]},
+  ()=>{const n=R(2,10);return[`A quarter of ${4*n} is ?`,n]},
+  ()=>{const n=R(2,10);return[`Half of ? is ${n}`,2*n]}):pick(
+  ()=>{const n=R(1,10);return[`Half of ${2*n} is ?`,n]},
+  ()=>{const n=R(1,5);return[`A quarter of ${4*n} is ?`,n]})},
+{id:'money',n:'Money',d:'Recognise coins and add their values.',g:c=>c?pick(
+  ()=>{const a=P([1,2,5,10,20]),b=P([1,2,5,10]),d=P([1,2,5]);return[`${a}p + ${b}p + ${d}p = ?p`,a+b+d]},
+  ()=>{const [k,n]=P([[2,10],[5,10],[2,20],[5,20],[10,20],[10,50],[5,50]]);return[`${n}p is the same as ? coins of ${k}p`,n/k]},
+  ()=>{const s=R(1,9);return[`Change from 10p when you spend ${s}p is ?p`,10-s]}):pick(
+  ()=>{const a=P([1,2,5,10]),b=P([1,2,5]);return[`${a}p + ${b}p = ?p`,a+b]},
+  ()=>{const a=P([2,5,10]),b=P([1,2,5]);return[`?p + ${b}p = ${a+b}p`,a]},
+  ()=>{const s=R(1,4);return[`Change from 5p when you spend ${s}p is ?p`,5-s]})},
+],
 2:[
-()=>{const a=R(11,89),b=R(1,9);return[`${a} + ${b} = ?`,a+b]},
-()=>{const a=R(12,99),b=R(1,9);return[`${a} − ${b} = ?`,a-b]},
-()=>{const a=R(10,79),b=10*R(1,Math.floor((99-a)/10));return[`${a} + ${b} = ?`,a+b]},
-()=>{const a=R(10,60),b=R(10,99-a);return[`${a} + ${b} = ?`,a+b]},
-()=>{const a=R(30,99),b=R(10,a-5);return[`${a} − ${b} = ?`,a-b]},
-()=>{const t=P([2,5,10]),n=R(0,12);return[`${n} × ${t} = ?`,n*t]},
-()=>{const t=P([2,5,10]),n=R(1,12);return[`${n*t} ÷ ${t} = ?`,n]},
-()=>{const t=P([2,5,10]),n=R(1,12);return[`${t} × ? = ${n*t}`,n]},
-()=>{const a=10*R(1,9);return[`${a} + ? = 100`,100-a]}],
+{id:'place',n:'Place value',d:'Tens and ones in 2-digit numbers; count in 2s, 3s and 5s from 0 and in 10s from any number.',g:c=>c?pick(
+  ()=>{const t=R(2,8),o=R(10,19);return[`${t} tens and ${o} ones = ?`,10*t+o]},
+  ()=>{const n=R(21,99),t=Math.floor(n/10)*10;return[`${n} = ? + ${n-t}`,t]},
+  ()=>{const s=R(3,40),k=R(0,3),r=seq(s,10,4,k);const a=r[0].split(', ').reverse();return[a.join(', '),r[1]]},
+  ()=>{const d=P([2,3,5]),s=d*R(2,10);return seq(s,d,4,R(0,3))}):pick(
+  ()=>{const t=R(1,9),o=R(0,9);return[`${t} tens and ${o} ones = ?`,10*t+o]},
+  ()=>{const k=R(2,9);return[`${10*k} is the same as ? tens`,k]},
+  ()=>{const s=R(1,60);return seq(s,10,4,3)},
+  ()=>{const d=P([2,3,5]);return seq(0,d,5,4)})},
+{id:'add',n:'Adding',d:'Add a 2-digit number and ones, and tens, two 2-digit numbers, and three 1-digit numbers.',g:c=>c?pick(
+  ()=>{const a=R(15,65),b=R(15,99-a);return[`${a} + ${b} = ?`,a+b]},
+  ()=>{const a=R(2,9),b=R(2,9),d=R(2,9);return[`${a} + ${b} + ${d} = ?`,a+b+d]},
+  ()=>{const a=R(12,60),b=R(12,90-a);return[`${a} + ? = ${a+b}`,b]}):pick(
+  ()=>{const a=R(10,89),b=R(1,Math.min(9,99-a));return[`${a} + ${b} = ?`,a+b]},
+  ()=>{const a=R(10,79),b=10*R(1,Math.floor((99-a)/10));return[`${a} + ${b} = ?`,a+b]})},
+{id:'sub',n:'Subtracting',d:'Subtract ones, tens and 2-digit numbers from 2-digit numbers; check with the inverse.',g:c=>c?pick(
+  ()=>{const a=R(31,99),b=R(12,a-10);return[`${a} − ${b} = ?`,a-b]},
+  ()=>{const b=R(11,40),r=R(10,99-b);return[`? − ${b} = ${r}`,r+b]}):pick(
+  ()=>{const a=R(12,99),b=R(1,9);return[`${a} − ${b} = ?`,a-b]},
+  ()=>{const a=R(30,99),b=10*R(1,Math.floor(a/10)-1);return[`${a} − ${b} = ?`,a-b]})},
+{id:'facts',n:'Number facts',d:'Recall addition and subtraction facts to 20 and use them for related facts to 100.',g:c=>c?pick(
+  ()=>{const n=R(11,89);if(n%10==0)return[`${n} + ? = 100`,100-n];const t=Math.ceil(n/10)*10;return[`${n} + ? = ${t}`,t-n]},
+  ()=>{const a=R(1,9);return[`100 − ${10*a} = ?`,100-10*a]},
+  ()=>{const a=R(1,8),b=R(1,9-a);return[`${10*a} + ${10*b} = ?`,10*(a+b)]},
+  ()=>{const t=R(11,20),a=R(2,t-2);return[`? + ${a} = ${t}`,t-a]}):pick(
+  ()=>{const a=R(2,18);return[`${a} + ? = 20`,20-a]},
+  ()=>{const a=R(1,9);return[`${10*a} + ? = 100`,100-10*a]},
+  ()=>{const a=R(11,20),b=R(2,9);return[`${a} − ${b} = ?`,a-b]})},
+{id:'times',n:'Times tables 2, 5, 10',d:'Recall the 2, 5 and 10 times tables.',g:c=>{const t=P([2,5,10]),n=R(c?2:0,c?12:10);return c?pick(
+  ()=>[`${n} × ${t} = ?`,n*t],()=>[`? × ${t} = ${n*t}`,n],()=>[`${t} × ? = ${n*t}`,n]):pick(()=>[`${n} × ${t} = ?`,n*t],()=>[`${t} × ${n} = ?`,n*t])}},
+{id:'div',n:'Dividing by 2, 5, 10',d:'Division facts for the 2, 5 and 10 times tables.',g:c=>{const t=P([2,5,10]),n=R(1,c?12:10);return c?pick(
+  ()=>[`? ÷ ${t} = ${n}`,n*t],()=>[`${n*t} ÷ ? = ${n}`,t],()=>[`${n*t} ÷ ${t} = ?`,n]):[`${n*t} ÷ ${t} = ?`,n]}},
+{id:'frac',n:'Fractions',d:'Find 1/2, 1/3, 1/4, 2/4 and 3/4 of a quantity; know 2/4 = 1/2.',g:c=>c?pick(
+  ()=>{const k=R(2,8);return[`3/4 of ${4*k} = ?`,3*k]},
+  ()=>{const k=R(2,8);return[`2/4 of ${4*k} = ?`,2*k]},
+  ()=>[`1/2 = ?/4`,2],
+  ()=>{const k=R(2,8);return[`1/3 of ? = ${k}`,3*k]}):pick(
+  ()=>{const k=R(1,10);return[`1/2 of ${2*k} = ?`,k]},
+  ()=>{const k=R(1,6);return[`1/4 of ${4*k} = ?`,k]},
+  ()=>{const k=R(1,6);return[`1/3 of ${3*k} = ?`,k]})},
+{id:'money',n:'Money and time',d:'Combine coins, work out change, and know 60 minutes in an hour and 24 hours in a day.',g:c=>c?pick(
+  ()=>{const s=5*R(3,19);return[`Change from £1 when you spend ${s}p is ?p`,100-s]},
+  ()=>{const h=R(2,4);return[`${h} hours = ? minutes`,60*h]},
+  ()=>[`A quarter of an hour = ? minutes`,15],
+  ()=>{const a=P([20,50]),b=P([10,20,50]),d=P([2,5,10]);return[`${a}p + ${b}p + ${d}p = ?p`,a+b+d]}):pick(
+  ()=>{const a=P([10,20,50]),b=P([1,2,5,10]);return[`${a}p + ${b}p = ?p`,a+b]},
+  ()=>[`1 hour = ? minutes`,60],
+  ()=>[`1 day = ? hours`,24],
+  ()=>{const s=R(1,9);return[`Change from 20p when you spend ${10+s}p is ?p`,10-s]})},
+],
 3:[
-()=>{const t=P([3,4,8]),n=R(1,12);return[`${n} × ${t} = ?`,n*t]},
-()=>{const t=P([3,4,8]),n=R(1,12);return[`${n*t} ÷ ${t} = ?`,n]},
-()=>{const t=P([2,3,4,5,8,10]),n=R(1,12);return[`? × ${t} = ${n*t}`,n]},
-()=>{const s=P([1,10,100]),a=R(100,499),b=s*R(1,s==100?4:9);return[`${a} + ${b} = ?`,a+b]},
-()=>{const s=P([1,10,100]),a=R(500,999),b=s*R(1,4);return[`${a} − ${b} = ?`,a-b]},
-()=>{const a=R(11,40),b=R(2,5);return[`${a} × ${b} = ?`,a*b]},
-()=>{const a=R(1,99);return[`${a} + ? = 100`,100-a]},
-()=>{const a=R(20,80),b=R(11,a);return[`${a} − ${b} = ?`,a-b]}],
+{id:'place',n:'Place value',d:'Hundreds, tens and ones; 10 or 100 more or less; count in 4s, 8s, 50s and 100s.',g:c=>c?pick(
+  ()=>{const n=R(100,890);return P([[`10 more than ${n} is ?`,n+10],[`10 less than ${n+10} is ?`,n]])},
+  ()=>{const h=R(1,8),t=R(1,9),o=R(1,9);return[`${100*h+10*t+o} = ${100*h} + ? + ${o}`,10*t]},
+  ()=>{const d=P([4,8,50,100]),s=d*R(3,6);const r=seq(s,d,4,R(0,2));const a=r[0].split(', ').reverse();return[a.join(', '),r[1]]}):pick(
+  ()=>{const n=R(100,899);return P([[`100 more than ${n} is ?`,n+100],[`10 less than ${n} is ?`,n-10]])},
+  ()=>{const h=R(1,9),t=R(0,9),o=R(0,9);return[`${h} hundred${h>1?'s':''}, ${t} ten${t==1?'':'s'} and ${o} one${o==1?'':'s'} = ?`,100*h+10*t+o]},
+  ()=>{const d=P([4,8,50,100]);return seq(d*R(0,4),d,4,3)})},
+{id:'add',n:'Adding',d:'Add a 3-digit number and ones, tens or hundreds mentally; column addition up to 3 digits.',g:c=>c?pick(
+  ()=>{const a=R(125,599),b=R(105,999-a);return[`${a} + ${b} = ?`,a+b]},
+  ()=>{const t=100*R(3,9),a=R(101,t-50);return[`${a} + ? = ${t}`,t-a]}):pick(
+  ()=>{const s=P([1,10,100]),a=R(100,499),b=s*R(1,s==100?4:9);return[`${a} + ${b} = ?`,a+b]})},
+{id:'sub',n:'Subtracting',d:'Subtract ones, tens or hundreds mentally; column subtraction up to 3 digits.',g:c=>c?pick(
+  ()=>{const a=R(300,999),b=R(105,a-100);return[`${a} − ${b} = ?`,a-b]},
+  ()=>{const b=R(101,400),r=R(100,999-b);return[`? − ${b} = ${r}`,r+b]}):pick(
+  ()=>{const s=P([1,10,100]),a=R(500,999),b=s*R(1,4);return[`${a} − ${b} = ?`,a-b]})},
+{id:'times',n:'Times tables 3, 4, 8',d:'Recall the 3, 4 and 8 times tables (and keep the 2, 5 and 10 sharp).',g:c=>{const t=P(c?[3,4,8,2,5,10]:[3,4,8]),n=R(c?2:1,12);return c?pick(
+  ()=>[`${n} × ${t} = ?`,n*t],()=>[`? × ${t} = ${n*t}`,n],()=>[`${t} × ? = ${n*t}`,n]):[`${n} × ${t} = ?`,n*t]}},
+{id:'div',n:'Dividing',d:'Division facts for the 3, 4 and 8 times tables.',g:c=>{const t=P([3,4,8]),n=R(1,12);return c?pick(
+  ()=>[`? ÷ ${t} = ${n}`,n*t],()=>[`${n*t} ÷ ? = ${n}`,t]):[`${n*t} ÷ ${t} = ?`,n]}},
+{id:'mult',n:'Multiplying',d:'Multiply a 2-digit number by a 1-digit number.',g:c=>c?pick(
+  ()=>{const a=R(13,49),b=P([3,4,6,8]);return[`${a} × ${b} = ?`,a*b]}):pick(
+  ()=>{const a=10*R(1,9),b=R(2,5);return[`${a} × ${b} = ?`,a*b]},
+  ()=>{const a=R(11,25),b=R(2,4);return[`${a} × ${b} = ?`,a*b]})},
+{id:'frac',n:'Fractions',d:'Unit and non-unit fractions of amounts, tenths, simple equivalents, adding and subtracting within one whole.',g:c=>c?pick(
+  ()=>{const d=P([3,4,5,6,8]),n=R(2,d-1),k=R(2,8);return[`${n}/${d} of ${d*k} = ?`,n*k]},
+  ()=>{const d=P([5,7,8,9,10]),a=R(1,d-2),b=R(1,d-1-a);return[`${a}/${d} + ${b}/${d} = ?/${d}`,a+b]},
+  ()=>{const d=P([4,5,8,10]),a=R(1,d-1);return[`1 − ${a}/${d} = ?/${d}`,d-a]},
+  ()=>{const m=P([2,3,4]);return[`1/2 = ?/${2*m}`,m]}):pick(
+  ()=>{const d=P([2,3,4,5,10]),k=R(1,10);return[`1/${d} of ${d*k} = ?`,k]},
+  ()=>{const d=P([5,7,8]),a=R(1,d-2),b=R(1,d-1-a);return[`${a}/${d} + ${b}/${d} = ?/${d}`,a+b]},
+  ()=>{const s=R(1,6);return[`${s}/10, ${s+1}/10, ${s+2}/10, ?/10`,s+3]})},
+{id:'measure',n:'Money and measures',d:'Length (m, cm, mm), mass, capacity, money and change, time facts, Roman numerals I to XII.',g:c=>c?pick(
+  ()=>{const m=R(1,5),cm=R(5,95);return[`${m} m ${cm} cm = ? cm`,100*m+cm]},
+  ()=>{const s=10*R(11,49);return[`Change from £5 when you spend £${(s/100).toFixed(2)} is ?p`,500-s]},
+  ()=>{const m=R(2,5);return[`${m} minutes = ? seconds`,60*m]},
+  ()=>[`Days in a leap year = ?`,366],
+  ()=>{const a=R(3,9),b=R(2,a-1);return[`Perimeter of a ${a} cm by ${b} cm rectangle = ? cm`,2*(a+b)]},
+  ()=>{const n=R(1,12);return[`${roman(n)} = ?`,n]}):pick(
+  ()=>{const m=R(1,9);return[`${m} m = ? cm`,100*m]},
+  ()=>{const k=R(1,5);return[`${k} kg = ? g`,1000*k]},
+  ()=>{const k=R(1,9);return[`${k} cm = ? mm`,10*k]},
+  ()=>[`1 minute = ? seconds`,60],
+  ()=>{const n=R(1,12);return[`${roman(n)} = ?`,n]},
+  ()=>{const p=R(1,4);return[`£${p} = ?p`,100*p]})},
+],
 4:[
-()=>{const a=tb(),b=tb();return[`${a} × ${b} = ?`,a*b]},
-()=>{const a=tb(),b=tb();return[`${a*b} ÷ ${a} = ?`,b]},
-()=>{const a=tb(),b=tb();return[`${a} × ? = ${a*b}`,b]},
-()=>{const n=R(2,99),m=P([10,100]);return[`${n} × ${m} = ?`,n*m]},
-()=>{const n=R(2,99);return[`${n*10} ÷ 10 = ?`,n]},
-()=>{const s=P([1,10,100,1000]),a=R(1000,4999),b=s*R(1,s==1000?4:9);return[`${N(a)} + ${N(b)} = ?`,a+b]},
-()=>{const s=P([1,10,100,1000]),a=R(5000,9999),b=s*R(1,4);return[`${N(a)} − ${N(b)} = ?`,a-b]},
-()=>{const a=R(2,5),b=R(2,5),c=R(2,5);return[`${a} × ${b} × ${c} = ?`,a*b*c]},
-()=>{const a=50*R(1,19);return[`${a} + ? = ${N(1000)}`,1000-a]}],
+{id:'place',n:'Place value',d:'Count in 6s, 7s, 9s, 25s and 1000s; 1000 more or less; round to 10, 100 or 1000; negative numbers; Roman numerals to C.',g:c=>c?pick(
+  ()=>{const n=R(1001,9499);return[`${N(n)} rounded to the nearest 1,000 = ?`,Math.round(n/1000)*1000]},
+  ()=>{const n=R(40,100);return[`${roman(n)} = ?`,n]},
+  ()=>{const s=R(1,4);return seq(s,-2,5,4)},
+  ()=>{const a=R(1,6),b=R(a+1,a+8);return[`${a} − ${b} = ?`,a-b]},
+  ()=>{const d=P([6,7,9,25]),s=d*R(4,8);const r=seq(s,d,4,R(0,2));const a=r[0].split(', ').reverse();return[a.join(', '),r[1]]}):pick(
+  ()=>{const n=R(1000,8999);return P([[`1,000 more than ${N(n)} is ?`,n+1000],[`1,000 less than ${N(n+1000)} is ?`,n]])},
+  ()=>{const n=R(11,989);return P([[`${n} rounded to the nearest 10 = ?`,Math.round(n/10)*10],[`${n} rounded to the nearest 100 = ?`,Math.round(n/100)*100]])},
+  ()=>{const d=P([6,7,9,25]);return seq(0,d,5,4)},
+  ()=>{const n=R(13,50);return[`${roman(n)} = ?`,n]},
+  ()=>{const s=R(2,3);return seq(s,-1,5,4)})},
+{id:'addsub',n:'Adding and subtracting',d:'Add and subtract numbers with up to 4 digits using column methods.',g:c=>c?pick(
+  ()=>{const a=R(1234,6789),b=R(1111,9999-a);return[`${N(a)} + ${N(b)} = ?`,a+b]},
+  ()=>{const a=R(3000,9999),b=R(1234,a-500);return[`${N(a)} − ${N(b)} = ?`,a-b]}):pick(
+  ()=>{const s=P([10,100,1000]),a=R(1000,4999),b=s*R(1,4);return[`${N(a)} + ${N(b)} = ?`,a+b]},
+  ()=>{const s=P([10,100,1000]),a=R(5000,9999),b=s*R(1,4);return[`${N(a)} − ${N(b)} = ?`,a-b]})},
+{id:'times',n:'Times tables to 12 × 12',d:'Recall multiplication facts up to 12 × 12.',g:c=>{const a=R(c?3:2,12),b=R(c?3:1,12);return c?pick(
+  ()=>[`${a} × ${b} = ?`,a*b],()=>[`${a} × ? = ${a*b}`,b],()=>[`? × ${b} = ${a*b}`,a]):[`${a} × ${b} = ?`,a*b]}},
+{id:'div',n:'Division facts',d:'Recall division facts up to 12 × 12, including dividing by 1.',g:c=>{const a=R(2,12),b=R(c?3:1,12);return c?pick(
+  ()=>[`? ÷ ${a} = ${b}`,a*b],()=>[`${a*b} ÷ ? = ${b}`,a],()=>[`${a*b} ÷ ${a} = ?`,b]):[`${a*b} ÷ ${a} = ?`,b]}},
+{id:'mult',n:'Multiplying',d:'Multiply 2- and 3-digit numbers by 1-digit numbers; × 10 and × 100; multiply three numbers.',g:c=>c?pick(
+  ()=>{const a=R(102,499),b=R(3,9);return[`${a} × ${b} = ?`,a*b]},
+  ()=>{const a=R(2,6),b=R(2,6),d=R(2,6);return[`${a} × ${b} × ${d} = ?`,a*b*d]},
+  ()=>{const n=R(12,99);return[`${n} × 100 = ?`,n*100]}):pick(
+  ()=>{const a=R(12,49),b=R(2,6);return[`${a} × ${b} = ?`,a*b]},
+  ()=>{const n=R(2,99),m=P([10,100]);return[`${n} × ${m} = ?`,n*m]},
+  ()=>{const a=R(2,4),b=R(2,5),d=R(2,5);return[`${a} × ${b} × ${d} = ?`,a*b*d]})},
+{id:'frac',n:'Fractions',d:'Equivalent fractions; fractions of amounts; add and subtract with the same denominator, including beyond one whole.',g:c=>c?pick(
+  ()=>{const d=P([5,6,8,9,10]),a=R(2,d-1),b=R(2,d-1);return[`${a}/${d} + ${b}/${d} = ?/${d}`,a+b]},
+  ()=>{const d=P([3,4,5]),n=R(1,d-1),m=R(2,5);return[`?/${d*m} = ${n}/${d}`,n*m]},
+  ()=>{const d=P([5,6,8]),n=R(2,d-1),k=R(3,12);return[`${n}/${d} of ${d*k} = ?`,n*k]},
+  ()=>{const d=P([7,9,10,12]),a=R(d,2*d-2),b=R(2,a-1);return[`${a}/${d} − ${b}/${d} = ?/${d}`,a-b]}):pick(
+  ()=>{const d=P([2,3,4]),n=R(1,d-1),m=P([2,3]);return[`${n}/${d} = ?/${d*m}`,n*m]},
+  ()=>{const d=P([3,4,5,10]),n=R(1,d-1),k=R(2,10);return[`${n}/${d} of ${d*k} = ?`,n*k]},
+  ()=>{const d=P([5,6,7,8]),a=R(1,d-2),b=R(1,d-1-a);return[`${a}/${d} + ${b}/${d} = ?/${d}`,a+b]})},
+{id:'dec',n:'Decimals',d:'Tenths and hundredths; divide by 10 and 100; decimals for 1/4, 1/2 and 3/4; round to the nearest whole number.',g:c=>c?pick(
+  ()=>{const n=R(1,99);return[`${n} ÷ 100 = ?`,fx(n/100)]},
+  ()=>P([[`3/4 as a decimal = ?`,0.75],[`1/4 as a decimal = ?`,0.25]]),
+  ()=>{const n=R(11,99);return[`${n}/100 as a decimal = ?`,fx(n/100)]},
+  ()=>{const a=R(5,95),b=R(5,100-a);return[`${fx(a/100)} + ${fx(b/100)} = ?`,fx((a+b)/100)]},
+  ()=>{const n=R(15,195)/10;return[`${fx(n)} rounded to the nearest whole number = ?`,Math.round(n)]}):pick(
+  ()=>{const n=R(1,99);return[`${n} ÷ 10 = ?`,fx(n/10)]},
+  ()=>{const n=R(1,9);return[`${n}/10 as a decimal = ?`,fx(n/10)]},
+  ()=>[`1/2 as a decimal = ?`,0.5],
+  ()=>{const a=R(1,8),b=R(1,9-a);return[`${fx(a/10)} + ${fx(b/10)} = ?`,fx((a+b)/10)]},
+  ()=>{let n=R(11,99);if(n%10==5)n++;return[`${fx(n/10)} rounded to the nearest whole number = ?`,Math.round(n/10)]})},
+{id:'measure',n:'Measures',d:'Convert km/m, hours/minutes, minutes/seconds, years/months, weeks/days; perimeter; area by counting squares.',g:c=>c?pick(
+  ()=>{const k=R(11,95)/10;return[`${fx(k)} km = ? m`,Math.round(k*1000)]},
+  ()=>{const m=30*R(3,9);return[`${m} minutes = ? hours`,fx(m/60)]},
+  ()=>{const s=R(3,12);return[`Perimeter of a square with sides of ${s} m = ? m`,4*s]},
+  ()=>{const p=R(101,999);return[`£${(p/100).toFixed(2)} = ?p`,p]},
+  ()=>{const a=R(4,12),b=R(3,9);return[`Area of a ${a} by ${b} rectangle of squares = ? squares`,a*b]}):pick(
+  ()=>{const k=R(1,9);return[`${k} km = ? m`,1000*k]},
+  ()=>{const h=R(1,5);return[`${h} hours = ? minutes`,60*h]},
+  ()=>{const y=R(1,4);return[`${y} years = ? months`,12*y]},
+  ()=>{const w=R(1,6);return[`${w} weeks = ? days`,7*w]},
+  ()=>{const a=R(3,9),b=R(2,a);return[`Perimeter of a ${a} cm by ${b} cm rectangle = ? cm`,2*(a+b)]})},
+],
 5:[
-()=>{const a=R(12,99),b=R(3,9);return[`${a} × ${b} = ?`,a*b]},
-()=>{const a=R(101,499),b=R(2,6);return[`${a} × ${b} = ?`,a*b]},
-()=>{const n=R(1,999),d=P([10,100,1000]);return[`${n} ÷ ${N(d)} = ?`,fx(n/d)]},
-()=>{const n=fx(R(1,99)/10),m=P([10,100]);return[`${n} × ${m} = ?`,fx(n*m)]},
-()=>{const a=fx(R(1,99)/10),b=fx(R(1,99)/10);return[`${a} + ${b} = ?`,fx(a+b)]},
-()=>{const a=R(20,99),b=R(1,a-1);return[`${fx(a/10)} − ${fx(b/10)} = ?`,fx((a-b)/10)]},
-()=>{const n=R(1,12);return[`${n}² = ?`,n*n]},
-()=>{const a=R(1000,5000),b=R(1000,4999);return[`${N(a)} + ${N(b)} = ?`,a+b]},
-()=>{const a=tb(),b=tb();return[`${a*b} ÷ ${b} = ?`,a]}],
+{id:'place',n:'Place value and rounding',d:'Numbers to 1,000,000; round to 10, 100, 1,000, 10,000 and 100,000; negative numbers; Roman numerals to M.',g:c=>c?pick(
+  ()=>{const n=R(100001,949999);return[`${N(n)} rounded to the nearest 100,000 = ?`,Math.round(n/100000)*100000]},
+  ()=>{const y=R(1900,2030);return[`The year ${roman(y)} = ?`,y]},
+  ()=>{const t=R(2,9),u=R(1,t-1);return[`−${t} + ${u} = ?`,u-t]},
+  ()=>{const t=R(3,9),r=R(t+2,t+15);return[`It is −${t} °C. It warms up by ${r} °C. Now it is ? °C`,r-t]}):pick(
+  ()=>{const n=R(10001,99999),to=P([100,1000,10000]);return[`${N(n)} rounded to the nearest ${N(to)} = ?`,Math.round(n/to)*to]},
+  ()=>{const n=R(100,1000);return[`${roman(n)} = ?`,n]},
+  ()=>{const t=R(2,9),u=R(t+1,t+9);return[`−${t} + ${u} = ?`,u-t]},
+  ()=>{const n=R(10000,890000),p=P([1000,10000,100000]);return[`${N(n)} + ${N(p)} = ?`,n+p]})},
+{id:'addsub',n:'Adding and subtracting',d:'Add and subtract numbers with more than 4 digits, in columns and mentally.',g:c=>c?pick(
+  ()=>{const a=R(12345,59999),b=R(12345,99999-a);return[`${N(a)} + ${N(b)} = ?`,a+b]},
+  ()=>{const a=R(40000,99999),b=R(12345,a-1000);return[`${N(a)} − ${N(b)} = ?`,a-b]}):pick(
+  ()=>{const a=1000*R(11,60),b=1000*R(11,39);return[`${N(a)} + ${N(b)} = ?`,a+b]},
+  ()=>{const a=1000*R(40,99),b=1000*R(11,39);return[`${N(a)} − ${N(b)} = ?`,a-b]},
+  ()=>{const a=R(10000,89999),b=P([10,100,1000,10000]);return[`${N(a)} + ${N(b)} = ?`,a+b]})},
+{id:'mult',n:'Multiplying',d:'Multiply numbers up to 4 digits by 1- or 2-digit numbers, including long multiplication.',g:c=>c?pick(
+  ()=>{const a=R(1012,2999),b=R(3,9);return[`${N(a)} × ${b} = ?`,a*b]},
+  ()=>{const a=R(23,89),b=R(13,49);return[`${a} × ${b} = ?`,a*b]}):pick(
+  ()=>{const a=R(102,499),b=R(2,6);return[`${a} × ${b} = ?`,a*b]},
+  ()=>{const a=R(12,49),b=P([11,12,15,20,21]);return[`${a} × ${b} = ?`,a*b]})},
+{id:'div',n:'Dividing',d:'Divide numbers up to 4 digits by a 1-digit number (short division), with remainders.',g:c=>c?pick(
+  ()=>{const d=R(3,9),q=R(201,1099);return[`${N(d*q)} ÷ ${d} = ?`,q]},
+  ()=>{const d=R(3,9),q=R(12,99),r=R(1,d-1);return[`${d*q+r} ÷ ${d} = ${q} remainder ?`,r]}):pick(
+  ()=>{const d=R(2,9),q=R(12,99);return[`${d*q} ÷ ${d} = ?`,q]},
+  ()=>{const d=R(3,6),q=R(4,12),r=R(1,d-1);return[`${d*q+r} ÷ ${d} = ${q} remainder ?`,r]})},
+{id:'tens',n:'× and ÷ by 10, 100, 1000',d:'Multiply and divide whole numbers and decimals by 10, 100 and 1,000.',g:c=>c?pick(
+  ()=>{const n=fx(R(11,999)/10),m=P([10,100,1000]);return[`${n} × ${N(m)} = ?`,fx(n*m)]},
+  ()=>{const n=R(1,999),m=P([10,100,1000]);return[`${n} ÷ ${N(m)} = ?`,fx(n/m)]}):pick(
+  ()=>{const n=R(2,99),m=P([10,100,1000]);return[`${n} × ${N(m)} = ?`,n*m]},
+  ()=>{const n=R(2,99),m=P([10,100,1000]);return[`${N(n*m)} ÷ ${N(m)} = ?`,n]})},
+{id:'factors',n:'Factors, primes, squares, cubes',d:'Multiples, factors, common factors, prime numbers, square and cube numbers.',g:c=>c?pick(
+  ()=>{const n=P([12,18,20,24,30,36,40,48]);let k=0;for(let i=1;i<=n;i++)if(n%i==0)k++;return[`${n} has ? factors`,k]},
+  ()=>{const n=R(20,90);let p=n+1;while(!isPrime(p))p++;return[`The first prime number after ${n} is ?`,p]},
+  ()=>{const n=R(4,10);return[`${n}³ = ?`,n**3]},
+  ()=>{const g=P([2,3,4,5,6]),a=R(2,6),b=R(2,7);if(gcd(a,b)!=1)return[`${g}² = ?`,g*g];return[`The highest common factor of ${g*a} and ${g*b} is ?`,g]}):pick(
+  ()=>{const n=R(2,12);return[`${n}² = ?`,n*n]},
+  ()=>{const n=R(2,5);return[`${n}³ = ?`,n**3]},
+  ()=>{const n=R(2,19);let p=n+1;while(!isPrime(p))p++;return[`The first prime number after ${n} is ?`,p]},
+  ()=>{const k=R(3,9),m=R(3,12);return[`The ${m}th multiple of ${k} is ?`,k*m]})},
+{id:'frac',n:'Fractions',d:'Equivalents; mixed numbers and improper fractions; add and subtract related denominators; fraction × whole number.',g:c=>c?pick(
+  ()=>{const a=R(1,3),b=R(1,7);return[`${a}/4 + ${b}/8 = ?/8`,2*a+b]},
+  ()=>{const w=R(2,5),d=P([3,4,5,6,8]),n=R(1,d-1);return[`${w} ${n}/${d} = ?/${d}`,w*d+n]},
+  ()=>{const d=P([3,4,5]),n=R(1,d-1),w=R(2,4);return[`${w} ${n}/${d} × 3 = ?/${d}`,3*(w*d+n)]},
+  ()=>{const w=R(1,3),n=R(1,3);return[`${w} 1/2 − ${n}/4 = ?/4`,4*w+2-n]}):pick(
+  ()=>{const b=R(1,3);return[`1/2 + ${b}/4 = ?/4`,2+b]},
+  ()=>{const d=P([3,4,5]),n=R(1,d-1),k=R(2,6);return[`${n}/${d} × ${d*k} = ?`,n*k]},
+  ()=>{const d=P([3,4,5]),w=R(1,3),n=R(1,d-1);return[`${w*d+n}/${d} = ${w} ?/${d}`,n]},
+  ()=>{const d=P([2,4,5]),n=R(1,d-1),m=P([2,3,4]);return[`${n}/${d} = ?/${d*m}`,n*m]})},
+{id:'decpc',n:'Decimals and percentages',d:'Thousandths; round to 1 decimal place; percentages and their fraction and decimal equivalents.',g:c=>c?pick(
+  ()=>{const n=R(101,999);return[`${fx(n/100)} rounded to 1 decimal place = ?`,fx(Math.round(n/10)/10)]},
+  ()=>{const [f,p]=P([['2/5',40],['4/5',80],['3/25',12],['7/20',35],['9/10',90]]);return[`${f} = ?%`,p]},
+  ()=>{const a=R(105,895),b=R(5,95);return[`${fx(a/100)} − ${fx(b/100)} = ?`,fx((a-b)/100)]},
+  ()=>{const n=R(1,999);return[`${n} thousandths as a decimal = ?`,fx(n/1000)]}):pick(
+  ()=>{const n=R(1,99);return[`${fx(n/100)} = ?%`,n]},
+  ()=>{const [f,p]=P([['1/2',50],['1/4',25],['1/5',20],['3/4',75],['1/10',10]]);return[`${f} = ?%`,p]},
+  ()=>{const p=P([10,50,25]),b=20*R(1,10);return[`${p}% of ${b} = ?`,p*b/100]},
+  ()=>{const a=R(1,9),b=R(1,9);return[`${fx(a/10)} + ${fx(b/10)} = ?`,fx((a+b)/10)]})},
+{id:'measure',n:'Measures',d:'Convert metric units; inches, pounds and pints; perimeter and area of rectangles; time.',g:c=>c?pick(
+  ()=>{const k=fx(R(101,999)/100);return P([[`${k} kg = ? g`,Math.round(k*1000)],[`${k} l = ? ml`,Math.round(k*1000)]])},
+  ()=>{const h=R(2,5),m=5*R(1,11);return[`${h} hours ${m} minutes = ? minutes`,60*h+m]},
+  ()=>{const i=2*R(1,10);return[`1 inch is about 2.5 cm. ${i} inches is about ? cm`,fx(i*2.5)]},
+  ()=>{const a=R(8,15),b=R(5,9),x=R(2,4),y=R(2,b-2);return[`An L-shape: ${a} by ${b} rectangle with a ${x} by ${y} corner cut out. Area = ?`,a*b-x*y]}):pick(
+  ()=>{const k=fx(R(11,99)/10);return[`${k} kg = ? g`,Math.round(k*1000)]},
+  ()=>{const c=10*R(11,99);return[`${c} cm = ? m`,fx(c/100)]},
+  ()=>{const a=R(3,12),b=R(2,9);return[`Area of a ${a} cm by ${b} cm rectangle = ? cm²`,a*b]},
+  ()=>{const h=R(2,6);return[`${h} hours = ? minutes`,60*h]},
+  ()=>{const m=R(2,9);return[`${m} m = ? mm`,1000*m]})},
+],
 6:[
-()=>{const a=R(2,9),b=R(2,9),c=R(2,9);return P([[`${a} + ${b} × ${c} = ?`,a+b*c],[`(${a} + ${b}) × ${c} = ?`,(a+b)*c],[`${a} × ${b} − ${c} = ?`,a*b-c]])},
-()=>{const a=R(11,49),b=R(11,29);return[`${a} × ${b} = ?`,a*b]},
-()=>{const p=P([5,10,20,25,50,75]),b=20*R(1,30);return[`${p}% of ${b} = ?`,p*b/100]},
-()=>{const d=R(3,9),q=R(12,99);return[`${d*q} ÷ ${d} = ?`,q]},
-()=>{const d=P([2,3,4,5,8,10]),n=R(1,d-1),k=R(2,12);return[`${n}/${d} of ${d*k} = ?`,n*k]},
-()=>{const a=fx(R(11,999)/100),m=P([10,100,1000]);return[`${a} × ${N(m)} = ?`,fx(a*m)]},
-()=>{const n=R(2,5);return P([[`${n}³ = ?`,n**3],[`${n+7}² = ?`,(n+7)**2]])},
-()=>{const a=R(10000,99999),b=R(1000,9999);return[`${N(a)} − ${N(b)} = ?`,a-b]}]};
+{id:'place',n:'Place value and negatives',d:'Numbers to 10,000,000; round to any degree of accuracy; negative numbers and intervals across zero.',g:c=>c?pick(
+  ()=>{const n=R(1000001,9499999);return[`${N(n)} rounded to the nearest million = ?`,Math.round(n/1e6)*1e6]},
+  ()=>{const a=R(2,12),b=R(2,12);return[`−${a} − ${b} = ?`,-a-b]},
+  ()=>{const a=R(5,15),b=R(2,9);return[`${b} − ${a+b} = ?`,-a]},
+  ()=>{const lo=R(3,12),hi=R(2,15);return[`The difference between −${lo} °C and ${hi} °C is ? °C`,lo+hi]}):pick(
+  ()=>{const n=R(100001,999999),to=P([1000,10000,100000]);return[`${N(n)} rounded to the nearest ${N(to)} = ?`,Math.round(n/to)*to]},
+  ()=>{const a=R(2,9),b=R(a+1,a+12);return[`−${a} + ${b} = ?`,b-a]},
+  ()=>{const a=R(1,9),b=R(a+1,a+9);return[`${a} − ${b} = ?`,a-b]},
+  ()=>{const lo=R(2,8),hi=R(1,9);return[`The difference between −${lo} and ${hi} is ?`,lo+hi]})},
+{id:'mult',n:'Long multiplication',d:'Multiply numbers up to 4 digits by a 2-digit number.',g:c=>c?pick(
+  ()=>{const a=R(1012,4999),b=R(12,39);return[`${N(a)} × ${b} = ?`,a*b]}):pick(
+  ()=>{const a=R(12,99),b=R(12,49);return[`${a} × ${b} = ?`,a*b]},
+  ()=>{const a=R(102,499),b=R(11,25);return[`${a} × ${b} = ?`,a*b]})},
+{id:'div',n:'Long division',d:'Divide numbers up to 4 digits by a 2-digit number, including remainders.',g:c=>c?pick(
+  ()=>{const d=R(12,35),q=R(41,299);return[`${N(d*q)} ÷ ${d} = ?`,q]},
+  ()=>{const d=R(12,25),q=R(11,60),r=R(1,d-1);return[`${N(d*q+r)} ÷ ${d} = ${q} remainder ?`,r]}):pick(
+  ()=>{const d=R(11,25),q=R(5,40);return[`${d*q} ÷ ${d} = ?`,q]},
+  ()=>{const d=P([15,20,25,50]),q=R(4,30);return[`${N(d*q)} ÷ ${d} = ?`,q]})},
+{id:'order',n:'Order of operations',d:'Use the order of operations, including brackets.',g:c=>{const a=R(2,9),b=R(2,9),d=R(2,9),e=R(2,6);return c?pick(
+  ()=>{const x=a*b,y=d*e;return x>=y?[`${a} × ${b} − ${d} × ${e} = ?`,x-y]:[`${d} × ${e} − ${a} × ${b} = ?`,y-x]},
+  ()=>[`(${a} + ${b}) × (${d+e} − ${e}) = ?`,(a+b)*d],
+  ()=>[`${a*e} ÷ ${e} + ${b} × ${d} = ?`,a+b*d],
+  ()=>[`${a+20} − ${b*e} ÷ ${e} = ?`,a+20-b]):pick(
+  ()=>[`${a} + ${b} × ${d} = ?`,a+b*d],
+  ()=>[`(${a} + ${b}) × ${d} = ?`,(a+b)*d],
+  ()=>[`${a*d} ÷ ${d} + ${b} = ?`,a+b],
+  ()=>[`${b+a*d} − ${a} × ${d} = ?`,b])}},
+{id:'factors',n:'Factors, multiples, primes',d:'Common factors, common multiples and prime numbers.',g:c=>c?pick(
+  ()=>{const g=R(4,15),a=R(2,7),b=R(2,9);if(gcd(a,b)!=1||a==b)return[`The highest common factor of ${g*2} and ${g*3} is ?`,g];return[`The highest common factor of ${g*a} and ${g*b} is ?`,g]},
+  ()=>{const [a,b]=P([[4,6],[6,8],[6,9],[8,12],[9,12],[10,15],[12,18],[6,10]]);return[`The lowest common multiple of ${a} and ${b} is ?`,a*b/gcd(a,b)]},
+  ()=>{const n=R(50,110);let p=n+1;while(!isPrime(p))p++;return[`The first prime number after ${n} is ?`,p]}):pick(
+  ()=>{const g=R(2,6),a=R(2,5),b=a+1;return[`The highest common factor of ${g*a} and ${g*b} is ?`,g]},
+  ()=>{const [a,b]=P([[2,3],[3,4],[2,5],[4,5],[3,5],[2,7]]);return[`The lowest common multiple of ${a} and ${b} is ?`,a*b]},
+  ()=>{const n=R(20,60);let p=n+1;while(!isPrime(p))p++;return[`The first prime number after ${n} is ?`,p]})},
+{id:'frac',n:'Fractions',d:'Simplify; add and subtract with different denominators and mixed numbers; multiply fractions; divide a fraction by a whole number.',g:c=>c?pick(
+  ()=>{const [n,d]=P([[3,4],[2,3],[3,5],[5,6]]),k=R(3,8);return[`${n*k}/${d*k} = ${n}/?`,d]},
+  ()=>{const a=R(1,3),b=R(1,3);return[`${a} 1/3 + ${b} 1/2 = ?/6`,2*(3*a+1)+3*(2*b+1)]},
+  ()=>{const a=R(1,3),b=R(2,4);return[`${a}/${a+1} × ${b}/${b+1} = ?/${(a+1)*(b+1)}`,a*b]},
+  ()=>{const n=P([2,3]),d=n+1,w=R(2,5);return[`${n}/${d} ÷ ${w} = ${n}/?`,d*w]},
+  ()=>{const a=R(2,4),b=R(1,a-1);return[`${a} 3/4 − ${b} 1/3 = ?/12`,3*(4*a+3)-4*(3*b+1)]}):pick(
+  ()=>{const [n,d]=P([[1,2],[1,3],[3,4],[2,3]]),k=R(2,5);return[`${n*k}/${d*k} = ?/${d}`,n]},
+  ()=>{const [a,b]=P([[2,3],[3,4],[2,5],[4,5]]);return[`1/${a} + 1/${b} = ?/${a*b}`,a+b]},
+  ()=>{const a=R(2,4),b=R(2,5);return[`1/${a} × 1/${b} = 1/?`,a*b]},
+  ()=>{const d=R(2,5),w=R(2,4);return[`1/${d} ÷ ${w} = 1/?`,d*w]})},
+{id:'dec',n:'Decimals',d:'Multiply and divide by 10, 100 and 1,000 (up to 3 decimal places); decimals × whole numbers; division with decimal answers; fractions as decimals.',g:c=>c?pick(
+  ()=>{const a=fx(R(101,999)/100),b=R(3,9);return[`${a} × ${b} = ?`,fx(a*b)]},
+  ()=>{const [f,v]=P([['3/8',0.375],['5/8',0.625],['1/8',0.125],['7/20',0.35],['3/25',0.12]]);return[`${f} as a decimal = ?`,v]},
+  ()=>{const d=P([4,8,5]),n=R(d+1,4*d);if(n%d==0)return[`${n+1} ÷ ${d} = ?`,fx((n+1)/d)];return[`${n} ÷ ${d} = ?`,fx(n/d)]},
+  ()=>{const n=fx(R(1,999)/1000);return[`${n} × 1,000 = ?`,Math.round(n*1000)]}):pick(
+  ()=>{const a=R(1,9)/10,b=R(2,9);return[`${fx(a)} × ${b} = ?`,fx(a*b)]},
+  ()=>{const n=R(1,99),m=P([10,100,1000]);return[`${n} ÷ ${N(m)} = ?`,fx(n/m)]},
+  ()=>{const [f,v]=P([['1/2',0.5],['1/4',0.25],['3/4',0.75],['1/5',0.2],['2/5',0.4]]);return[`${f} as a decimal = ?`,v]},
+  ()=>{const n=R(1,9);return[`${n} ÷ 4 = ?`,fx(n/4)]})},
+{id:'pct',n:'Percentages',d:'Percentages of amounts; equivalent fractions, decimals and percentages.',g:c=>c?pick(
+  ()=>{const p=P([15,35,45,65,85]),b=20*R(2,30);return[`${p}% of ${b} = ?`,p*b/100]},
+  ()=>{const [d,p]=P([[0.125,12.5],[0.375,37.5],[0.05,5],[0.875,87.5]]);return[`${d} = ?%`,p]},
+  ()=>{const b=10*R(2,40),p=P([10,20,30,40]);return[`? is ${p}% of ${b}`,p*b/100]}):pick(
+  ()=>{const p=P([10,20,25,50,75]),b=20*R(1,25);return[`${p}% of ${b} = ?`,p*b/100]},
+  ()=>{const [f,p]=P([['1/2',50],['1/4',25],['3/4',75],['1/5',20],['3/10',30],['2/5',40]]);return[`${f} = ?%`,p]},
+  ()=>{const n=R(1,99);return[`${fx(n/100)} = ?%`,n]})},
+{id:'ratio',n:'Ratio and proportion',d:'Missing values, scaling, scale factors, and unequal sharing.',g:c=>c?pick(
+  ()=>{const a=R(1,4),b=R(a+1,6),k=R(3,12);return[`Share ${(a+b)*k} in the ratio ${a} : ${b}. The larger share is ?`,b*k]},
+  ()=>{const p=R(2,5),g=50*R(2,8),q=p+R(1,4);return g*q%p?[`A recipe for ${p} people uses ${g} g of flour. For ${2*p} people you need ? g`,2*g]:[`A recipe for ${p} people uses ${g} g of flour. For ${q} people you need ? g`,g*q/p]},
+  ()=>{const s=R(3,9),f=R(2,5);return[`A ${s} cm side is enlarged by scale factor ${f}. The new side is ? cm`,s*f]}):pick(
+  ()=>{const n=R(2,5),c=R(2,6),m=R(n+1,10);return[`${n} tickets cost £${n*c}. ${m} tickets cost £?`,m*c]},
+  ()=>{const a=R(1,3),b=R(2,5),k=R(2,6);return[`For every ${a} red bead${a>1?'s':''} there ${b>1?'are':'is'} ${b} blue. With ${a*k} red there are ? blue`,b*k]},
+  ()=>{const a=R(1,3),b=P([1,2,3,4].filter(x=>x!=a)),k=R(2,8);return[`Share ${(a+b)*k} sweets in the ratio ${a} : ${b}. The first share is ?`,a*k]})},
+{id:'alg',n:'Algebra',d:'Simple formulae, linear sequences, missing numbers written with letters, and two unknowns.',g:c=>c?pick(
+  ()=>{const n=R(2,12),a=R(2,6),b=R(1,9);return[`${a}n − ${b} = ${a*n-b}, so n = ?`,n]},
+  ()=>{const a=R(3,9),k=R(2,6),b=R(1,9);return[`If a = ${a}, then ${k}a + ${b} = ?`,k*a+b]},
+  ()=>{const m=R(2,6),b=R(1,9),t=R(8,20);return[`Term ${t} of the sequence ${m}n + ${b} is ?`,m*t+b]},
+  ()=>{const a=R(6,15),b=R(1,a-1);return[`a + b = ${a+b} and a − b = ${a-b}, so a = ?`,a]}):pick(
+  ()=>{const n=R(2,20),a=R(3,15);return[`n + ${a} = ${n+a}, so n = ?`,n]},
+  ()=>{const n=R(2,12),a=R(2,9);return[`${a}n = ${a*n}, so n = ?`,n]},
+  ()=>{const s=R(1,10),d=R(2,9);return seq(s,d,4,3)},
+  ()=>{const a=R(2,9),k=R(2,5);return[`If a = ${a}, then ${k}a = ?`,k*a]})},
+{id:'measure',n:'Measures',d:'Convert units (up to 3 decimal places); miles and kilometres; area of triangles and parallelograms; volume of cuboids; angles.',g:c=>c?pick(
+  ()=>{const g=R(1001,9999);return P([[`${N(g)} g = ? kg`,fx(g/1000)],[`${fx(g/1000)} l = ? ml`,g]])},
+  ()=>{const k=8*R(2,12);return[`5 miles is about 8 km. ${k} km is about ? miles`,k/8*5]},
+  ()=>{const b=R(5,14),h=R(3,11);return[`Area of a parallelogram with base ${b} cm and height ${h} cm = ? cm²`,b*h]},
+  ()=>{const s=R(3,10);return[`Volume of a cube with ${s} cm sides = ? cm³`,s**3]},
+  ()=>{const a=5*R(5,25);return[`Angles on a straight line: ${a}° and ?°`,180-a]}):pick(
+  ()=>{const k=fx(R(11,99)/10);return[`${k} km = ? m`,Math.round(k*1000)]},
+  ()=>{const m=5*R(1,10);return[`5 miles is about 8 km. ${m} miles is about ? km`,m/5*8]},
+  ()=>{const b=2*R(2,8),h=R(2,10);return[`Area of a triangle with base ${b} cm and height ${h} cm = ? cm²`,b*h/2]},
+  ()=>{const a=R(2,6),b=R(2,5),d=R(2,4);return[`Volume of a ${a} cm × ${b} cm × ${d} cm cuboid = ? cm³`,a*b*d]},
+  ()=>{const a=10*R(3,8),b=10*R(2,14-a/10);return[`A triangle has angles of ${a}° and ${b}°. The third angle is ?°`,180-a-b]})},
+],
+};
 
 const PL=['#ff9f1c','#22b573','#ff5d5d','#9bd1ff','#f78fb3','#c7e36b'];
 const PRAISE=['Brilliant!','Super!','Well done!','Yes, that’s it!','Fantastic!','Spot on!','Amazing!','Great work!'];
@@ -248,18 +580,28 @@ const pg=()=>S.prog[S.year]||(S.prog[S.year]={level:1,step:0});
 
 function tone(f,d,t=0){if(S.muted)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
 
+const curTop=()=>{const id=(S.top||{})[S.year];return T[S.year].find(t=>t.id==id)?id:'mix'};
+const fmt=a=>a<0?'−'+(-a):String(a);
 function newQ(){
-  const i=S.retry.findIndex(r=>r.year==S.year&&r.due<=S.count);
+  const sel=curTop();
+  const i=S.retry.findIndex(r=>r.year==S.year&&r.due<=S.count&&(sel=='mix'||r.tp==sel));
   if(i>-1){S.q=S.retry.splice(i,1)[0];return}
-  let q;do{q=P(G[S.year])()}while(S.q&&q[0]==S.q.t);
-  S.q={t:q[0],a:q[1],year:S.year};
+  let q,tp,n=0;
+  do{tp=sel=='mix'?P(T[S.year]):T[S.year].find(t=>t.id==sel);q=tp.g(!!S.hard)}while(S.q&&q[0]==S.q.t&&++n<20);
+  S.q={t:q[0],a:q[1],year:S.year,tp:tp.id};
 }
 function drawQ(state){
-  const [l,r]=S.q.t.split('?');
-  const show=state=='reveal'?String(S.q.a):inp;
-  $('q').innerHTML='';
-  const add=(txt)=>{if(txt.trim()){const s=document.createElement('span');s.textContent=txt.trim();$('q').append(s)}};
-  add(l);const sl=document.createElement('span');sl.className='slot'+(state?' '+(state=='reveal'?'ok':state):'');sl.textContent=show||'\u00a0';$('q').append(sl);add(r);
+  const show=state=='reveal'?fmt(S.q.a):inp.replace('-','−'), box=$('q');
+  box.innerHTML='';box.classList.toggle('long',S.q.t.length>26);
+  const slot=()=>{const e=document.createElement('span');e.className='slot'+(state?' '+(state=='reveal'?'ok':state):'');e.textContent=show||'\u00a0';return e};
+  const bit=x=>x=='?'?slot():Object.assign(document.createElement('span'),{textContent:x});
+  for(const part of S.q.t.split(/((?:\d+|\?)\/(?:\d+|\?)|\?)/)){
+    if(!part||!part.trim())continue;
+    const f=part.match(/^(\d+|\?)\/(\d+|\?)$/);
+    if(f){const e=document.createElement('span');e.className='fr';e.append(bit(f[1]),bit(f[2]));box.append(e)}
+    else if(part=='?')box.append(slot());
+    else box.append(bit(part.trim()));
+  }
 }
 function drawBar(){
   const p=pg();
@@ -270,6 +612,9 @@ function drawBar(){
   $('stars').textContent=S.stars;$('streak').textContent=S.streak;$('best').textContent=S.best;
   $('mute').textContent=S.muted?'Sound off':'Sound on';
   document.querySelectorAll('#years button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.y==S.year));
+  const sel=curTop();$('topN').textContent=sel=='mix'?'Shuffle':T[S.year].find(t=>t.id==sel).n;
+  document.querySelectorAll('#lvlSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.h=='1')==!!S.hard));
+  $('pad').classList.toggle('lo',S.year<4);
 }
 function msg(t,c=''){$('msg').textContent=t;$('msg').className=c}
 function setGo(next){$('go').textContent=next?'Next':'Check';$('go').classList.toggle('next',next)}
@@ -278,19 +623,19 @@ function next(){inp='';tries=0;locked=false;newQ();drawQ();msg('');setGo(false);
 
 function check(){
   if(locked){if($('go').classList.contains('next'))next();return}
-  if(inp===''||inp==='.')return;
+  if(inp===''||inp==='.'||inp==='-'||inp==='-.')return;
   const ok=Math.abs(parseFloat(inp)-S.q.a)<1e-9;
   if(ok){
-    locked=true;S.count++;S.stars+=tries?1:2;S.streak++;S.best=Math.max(S.best,S.streak);
-    const p=pg();p.step++;drawQ('ok');msg(P(PRAISE)+(tries?'':'  +2 stars'),'ok');
+    locked=true;S.count++;S.stars+=tries?1:S.hard?3:2;S.streak++;S.best=Math.max(S.best,S.streak);
+    const p=pg();p.step++;drawQ('ok');msg(P(PRAISE)+(tries?'':S.hard?'  +3 stars':'  +2 stars'),'ok');
     tone(660,.15);tone(880,.15,.12);tone(1175,.25,.24);
     drawBar();save();
     const me=S;setTimeout(()=>{if(S!==me)return;if(p.step>=10){p.step=0;p.level++;drawBar();levelUp(p.level)}else next()},900);
   }else{
     tries++;S.streak=0;tone(220,.3);
     if(tries>=3){
-      locked=true;S.count++;S.retry.push({t:S.q.t,a:S.q.a,year:S.year,due:S.count+3});
-      drawQ('reveal');msg(`The answer is ${S.q.a}. That one will come back soon.`,'no');setGo(true);
+      locked=true;S.count++;S.retry.push({t:S.q.t,a:S.q.a,year:S.year,tp:S.q.tp,due:S.count+3});
+      drawQ('reveal');msg(`The answer is ${fmt(S.q.a)}. That one will come back soon.`,'no');setGo(true);
     }else{
       drawQ('no');msg(tries==1?'Not quite. Try again!':'Have one more go!','no');inp='';
       setTimeout(()=>{if(!locked)drawQ()},500);
@@ -401,16 +746,19 @@ function key(k){
   if(locked)return;
   if(k=='⌫'||k=='Backspace')inp=inp.slice(0,-1);
   else if(/^[0-9]$/.test(k)&&inp.length<8)inp=inp=='0'?k:inp+k;
-  else if(k=='.'&&!inp.includes('.')&&S.year>=5&&inp.length<7)inp=(inp||'0')+'.';
+  else if(k=='.'&&!inp.includes('.')&&S.year>=4&&inp.length<7)inp=(inp.replace('-','')?inp:inp+'0')+'.';
+  else if((k=='−'||k=='-')&&S.year>=4)inp=inp.startsWith('-')?inp.slice(1):'-'+inp;
   else return;
   drawQ();if($('msg').className=='no')msg('');
 }
 
 $('years').innerHTML=[1,2,3,4,5,6].map(y=>`<button data-y="${y}">Year ${y}</button>`).join('');
+$('topB').addEventListener('click',topics);
+$('lvlSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||(b.dataset.h=='1')==!!S.hard)return;S.hard=b.dataset.h=='1';S.q=null;next()});
 $('years').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.year=+b.dataset.y;S.streak=0;S.q=null;next()});
-$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button data-k="${k}" aria-label="${k=='⌫'?'Delete':k=='.'?'Decimal point':k}">${k}</button>`).join('')+'<button id="go">Check</button>';
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','.','0','⌫','−'].map(k=>`<button data-k="${k}" aria-label="${k=='⌫'?'Delete':k=='.'?'Decimal point':k=='−'?'Minus':k}">${k}</button>`).join('')+'<button id="go">Check</button>';
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id=='go'?check():key(b.dataset.k)});
-addEventListener('keydown',e=>{if($('panel').classList.contains('show'))return;if(e.target.closest('#years,#mute,#pl')&&e.key=='Enter')return;if(/^([0-9.]|Enter|Backspace)$/.test(e.key)){e.preventDefault();key(e.key)}});
+addEventListener('keydown',e=>{if($('panel').classList.contains('show'))return;if(e.target.closest('#years,#mute,#pl,#opts')&&e.key=='Enter')return;if(/^([0-9.-]|Enter|Backspace)$/.test(e.key)){e.preventDefault();key(e.key)}});
 $('mute').addEventListener('click',()=>{S.muted=!S.muted;drawBar();save()});
 $('over').addEventListener('click',closeOver);
 /* ---- Players: each child has their own year and progress ---- */
@@ -466,6 +814,13 @@ function saveForm(){
   if(form.edit){const yc=S.year!=form.year;S.name=name;S.ani=form.ani;if(yc){S.year=form.year;S.q=null;S.streak=0}closePanel();if(yc)next();else{drawBar();save()}}
   else{const p=newPlayer(name,form.ani,form.year);ST.players[p.id]=p;switchTo(p.id)}
 }
+function topics(){
+  form.on=false;const sel=curTop();
+  panel(`<h2>Year ${S.year} topics</h2><p>Pick one to practise, or Shuffle for a mix of all of them.</p><div class="tlist">
+  <button class="mix" data-act="topic" data-id="mix" aria-pressed="${sel=='mix'}"><b>Shuffle</b><small>Questions from every Year ${S.year} topic, at random.</small></button>
+  ${T[S.year].map(t=>`<button data-act="topic" data-id="${t.id}" aria-pressed="${sel==t.id}"><b>${t.n}</b><small>${t.d}</small></button>`).join('')}</div>
+  <div class="prow"><button class="lnk" data-act="close">Back to the game</button></div>`);
+}
 function grown(){
   form.on=false;const multi=Object.keys(ST.players).length>1,n=ESC(S.name);
   panel(`<h2>Grown-ups</h2><p>These settings are for <b>${n}</b> only. Other players are not affected.</p>
@@ -493,6 +848,7 @@ $('pl').addEventListener('click',who);
 $('pbox').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const a=b.dataset.act;
   if(a=='pick')switchTo(b.dataset.id);else if(a=='new')addForm(false);else if(a=='grown')grown();else if(a=='close')closePanel();
   else if(a=='who')who();else if(a=='edit')addForm(true);else if(a=='save')saveForm();
+  else if(a=='topic'){S.top=S.top||{};S.top[S.year]=b.dataset.id;S.q=null;closePanel();next()}
   else if(a=='ani'||a=='yr'){a=='ani'?form.ani=+b.dataset.i:form.year=+b.dataset.y;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b))}});
 $('pbox').addEventListener('input',e=>{if(e.target.id=='pname'){form.name=e.target.value;$('fsave').disabled=!form.name.trim()}});
 $('pbox').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pname'){e.preventDefault();saveForm()}

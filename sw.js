@@ -1,5 +1,5 @@
-// Keeps the game working offline. Change VERSION whenever index.html changes.
-const VERSION = 'maths-rocket-1';
+// Keeps the game working offline. VERSION changes with every release so phones pick up new files.
+const VERSION = 'maths-rocket-2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
